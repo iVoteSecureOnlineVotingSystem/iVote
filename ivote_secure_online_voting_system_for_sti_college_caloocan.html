@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iVote: Secure Online Voting System for STI College Caloocan</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sti: {
+                            blue: '#003366', // STI Navy Blue
+                            lightBlue: '#0055a5',
+                            yellow: '#FFC72C', // STI Gold/Yellow
+                            yellowHover: '#E5B124',
+                            dark: '#0A192F',
+                            grayBg: '#F4F6F9'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth transitions */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-full font-sans text-slate-800 antialiased bg-slate-50 flex flex-col min-h-screen selection:bg-sti-yellow selection:text-sti-blue">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Navigation Header -->
+    <header class="bg-sti-blue text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateHome()">
+                <div class="bg-sti-yellow text-sti-blue font-extrabold px-3 py-1 rounded-lg text-lg tracking-wider shadow">
+                    iVOTE
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold leading-tight">STI College Caloocan</h1>
+                    <p class="text-xs text-slate-300 hidden sm:block">Official Student Council E-Voting Portal</p>
+                </div>
+            </div>
+
+            <!-- Navigation Actions -->
+            <div class="flex items-center space-x-3">
+                <span id="user-badge" class="hidden text-xs bg-slate-700/60 px-3 py-1.5 rounded-full text-slate-200 border border-slate-600 font-medium items-center gap-2">
+                    <i class="fa-solid fa-user-check text-sti-yellow"></i>
+                    <span id="user-display-id">0x000123456</span>
+                </span>
+                
+                <button id="logout-btn" onclick="logout()" class="hidden text-xs bg-red-600 hover:bg-red-700 text-white font-medium px-3 py-1.5 rounded-lg transition-colors shadow">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+                </button>
+
+                <button id="nav-admin-toggle" onclick="showAdminModal()" class="text-xs bg-white/10 hover:bg-white/20 text-white border border-white/20 font-medium px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-shield text-sti-yellow"></i>
+                    <span id="admin-btn-text">Admin Login</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Dynamic Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- 1. AUTHENTICATION SECTION (LOGIN) -->
+        <section id="view-login" class="fade-in max-w-md mx-auto my-6 sm:my-12">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+                <!-- STI Banner Header -->
+                <div class="bg-gradient-to-r from-sti-blue to-sti-lightBlue p-6 text-center text-white relative">
+                    <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-sm border border-white/20">
+                        <i class="fa-solid fa-check-to-slot text-3xl text-sti-yellow"></i>
+                    </div>
+                    <h2 class="text-xl font-bold">Voter Authentication</h2>
+                    <p class="text-xs text-slate-200 mt-1">Please enter your official STI School ID to start</p>
+                </div>
+
+                <!-- Form Content -->
+                <form id="voter-login-form" onsubmit="handleStudentLogin(event)" class="p-6 sm:p-8 space-y-5">
+                    <div>
+                        <label for="school-id" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                            STI School ID Number
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-id-card"></i>
+                            </div>
+                            <input type="text" id="school-id" required
+                                placeholder="0x000123456"
+                                pattern="^0x000\d{6}$"
+                                title="Fixed format required: 0x000 followed by 6 digits (e.g. 0x000123456)"
+                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sti-blue focus:border-sti-blue text-sm font-mono tracking-wide placeholder-slate-400 transition-all outline-none">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-info text-sti-lightBlue"></i>
+                            Format: <span class="font-mono text-slate-700 font-semibold">0x000xxxxxx</span> (9 total chars)
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-xs text-slate-600 space-y-1">
+                        <p class="font-semibold text-slate-700 flex items-center gap-1">
+                            <i class="fa-solid fa-shield-halved text-green-600"></i> Secure System Check
+                        </p>
+                        <ul class="list-disc list-inside space-y-0.5 text-[11px] text-slate-500">
+                            <li>One vote per authenticated STI School ID.</li>
+                            <li>Your selection is encrypted and anonymous.</li>
+                        </ul>
+                    </div>
+
+                    <button type="submit" class="w-full bg-sti-yellow hover:bg-sti-yellowHover text-sti-blue font-bold py-3.5 px-4 rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 text-sm tracking-wide">
+                        <span>Proceed to Ballot</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                    
+                    <div class="text-center pt-2">
+                        <button type="button" onclick="quickDemoFill()" class="text-xs text-sti-lightBlue hover:underline font-medium">
+                            Click here to auto-fill sample valid ID
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+
+        <!-- 2. STUDENT VOTING DASHBOARD (BALLOT) -->
+        <section id="view-ballot" class="hidden fade-in space-y-6">
+            <!-- Header Status -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-sti-lightBlue bg-blue-50 px-2.5 py-1 rounded-md">Official Election 2026</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Student Council Executive Board</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Cast your vote carefully. You can review your choices before final submission.</p>
+                </div>
+                <!-- Selection counter -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center justify-between md:justify-start gap-4">
+                    <div class="text-xs">
+                        <div class="text-slate-500">Selections Made</div>
+                        <div class="font-bold text-base text-sti-blue"><span id="selected-count">0</span> / <span id="total-positions-count">0</span> Positions</div>
+                    </div>
+                    <button onclick="scrollToReview()" class="bg-sti-blue hover:bg-sti-dark text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all shadow-sm">
+                        Review Ballot
+                    </button>
+                </div>
+            </div>
+
+            <!-- Position Categories dynamic container -->
+            <div id="positions-container" class="space-y-8">
+                <!-- Dynamically populated candidate cards per position -->
+            </div>
+
+            <!-- Floating / Bottom Submit Bar -->
+            <div id="review-section" class="bg-white rounded-2xl p-6 shadow-lg border border-slate-200 mt-10 text-center space-y-4">
+                <h3 class="text-lg font-bold text-slate-800">Ready to Submit Your Vote?</h3>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
+                    Please make sure you have chosen your preferred candidates for each position. Once submitted, your vote is permanent and cannot be modified.
+                </p>
+                <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+                    <button onclick="openConfirmationModal()" class="bg-sti-yellow hover:bg-sti-yellowHover text-sti-blue font-bold px-8 py-3.5 rounded-xl shadow-md transition-all text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Review & Submit Official Ballot</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 3. VOTED CONFIRMATION / RECEIPT VIEW -->
+        <section id="view-receipt" class="hidden fade-in max-w-2xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <!-- Top Status Header -->
+                <div class="bg-emerald-600 p-6 text-center text-white">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-sm">
+                        <i class="fa-solid fa-circle-check text-3xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold">Vote Successfully Cast!</h2>
+                    <p class="text-xs text-emerald-100 mt-1">Thank you for participating in the STI College Caloocan Student Elections.</p>
+                </div>
+
+                <!-- Receipt Body -->
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- Ticket Meta -->
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-wrap justify-between items-center text-xs text-slate-600 gap-2">
+                        <div>
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Voter ID</span>
+                            <span id="receipt-voter-id" class="font-mono font-bold text-slate-800 text-sm">0x000123456</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Reference Token</span>
+                            <span id="receipt-token" class="font-mono font-semibold text-slate-700">#STI-8923-X9</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Timestamp</span>
+                            <span id="receipt-timestamp" class="font-medium text-slate-700">Dec 3, 2026 10:45 AM</span>
+                        </div>
+                    </div>
+
+                    <!-- Summary Choices -->
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Summary of Your Official Selection</h4>
+                        <div id="receipt-choices-list" class="divide-y divide-slate-100 border-t border-b border-slate-200">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="pt-4 flex flex-col sm:flex-row gap-3">
+                        <button onclick="window.print()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 px-4 rounded-xl text-xs transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Print Vote Summary</span>
+                        </button>
+                        <button onclick="logout()" class="flex-1 bg-sti-blue hover:bg-sti-dark text-white font-semibold py-3 px-4 rounded-xl text-xs transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Done & Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 4. ADMIN DASHBOARD (VOTING SYSTEM MANAGER) -->
+        <section id="view-admin" class="hidden fade-in space-y-6">
+            <!-- Admin Top Bar -->
+            <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="bg-sti-yellow text-sti-blue text-xs font-extrabold px-2.5 py-0.5 rounded uppercase">Admin Control</span>
+                        <span class="text-xs text-slate-400">System Manager Mode</span>
+                    </div>
+                    <h2 class="text-2xl font-bold mt-1">STI Caloocan Election Manager</h2>
+                    <p class="text-xs text-slate-400">Manage candidates, oversee live voting progress, and view analytics.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openAddCandidateModal()" class="bg-sti-yellow hover:bg-sti-yellowHover text-sti-blue text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add Candidate</span>
+                    </button>
+                    <button onclick="confirmResetData()" class="bg-red-900/40 hover:bg-red-800/60 text-red-200 border border-red-700/50 text-xs font-medium px-3.5 py-2.5 rounded-xl transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Reset All Votes</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Overview Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Total Votes Cast</p>
+                        <h3 id="stat-total-votes" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-50 text-sti-blue rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-box-archive"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Estimated Turnout</p>
+                        <h3 id="stat-turnout" class="text-2xl font-bold text-slate-900 mt-1">0%</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Total Positions</p>
+                        <h3 id="stat-total-positions" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-sitemap"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500">Total Candidates</p>
+                        <h3 id="stat-total-candidates" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs for Admin (Live Results / Candidate List) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="border-b border-slate-200 bg-slate-50 px-6 py-3 flex gap-4">
+                    <button id="tab-btn-results" onclick="switchAdminTab('results')" class="text-xs font-bold text-sti-blue border-b-2 border-sti-blue py-2 px-1">
+                        <i class="fa-solid fa-chart-bar mr-1.5"></i> Live Tally & Analytics
+                    </button>
+                    <button id="tab-btn-candidates" onclick="switchAdminTab('candidates')" class="text-xs font-medium text-slate-500 hover:text-slate-800 py-2 px-1">
+                        <i class="fa-solid fa-user-pen mr-1.5"></i> Candidate Roster & Edit
+                    </button>
+                </div>
+
+                <!-- Tab 1: Live Results View -->
+                <div id="admin-tab-results" class="p-6 space-y-8">
+                    <!-- Dynamic rendering of Live Tally bars -->
+                </div>
+
+                <!-- Tab 2: Candidate Management Table View -->
+                <div id="admin-tab-candidates" class="hidden p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-slate-600">
+                            <thead class="bg-slate-50 text-slate-700 uppercase font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-4">Candidate</th>
+                                    <th class="py-3 px-4">Position</th>
+                                    <th class="py-3 px-4">Program & Year</th>
+                                    <th class="py-3 px-4">Platform Summary</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="candidates-table-body" class="divide-y divide-slate-100">
+                                <!-- Dynamic table rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-semibold text-slate-700">iVote: Secure Online Voting System</p>
+            <p class="mt-1">STI College Caloocan &copy; 2026. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: ADMIN LOGIN -->
+    <div id="modal-admin-login" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden fade-in">
+            <div class="bg-slate-900 text-white p-5 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-user-shield text-sti-yellow"></i>
+                    <h3 class="font-bold text-base">Admin Portal Login</h3>
+                </div>
+                <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Admin Username</label>
+                    <input type="text" id="admin-user" required placeholder="admin" value="admin"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-sti-blue outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <input type="password" id="admin-pass" required placeholder="admin123" value="admin123"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-sti-blue outline-none">
+                </div>
+                <p class="text-[11px] text-slate-400 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                    <i class="fa-solid fa-key text-sti-yellow mr-1"></i> Demo Credentials: Username: <span class="font-mono text-slate-700">admin</span> | Password: <span class="font-mono text-slate-700">admin123</span>
+                </p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-600 font-medium hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-sti-blue hover:bg-sti-dark text-white rounded-xl text-xs font-semibold shadow">Authenticate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CONFIRMATION REVIEW -->
+    <div id="modal-confirm-vote" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="bg-sti-blue text-white p-5 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-clipboard-check text-sti-yellow text-lg"></i>
+                    <h3 class="font-bold text-base">Confirm Your Ballot</h3>
+                </div>
+                <button onclick="closeConfirmModal()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-4 overflow-y-auto flex-grow">
+                <p class="text-xs text-slate-500">Please carefully review your chosen candidates below before casting your final vote.</p>
+                <div id="modal-summary-list" class="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/50 p-2 text-xs">
+                    <!-- Populated dynamically -->
+                </div>
+                <div class="bg-amber-50 text-amber-800 p-3 rounded-xl border border-amber-200 text-[11px] flex gap-2 items-start">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5"></i>
+                    <span>This action is final. You will not be able to change your choices after submitting.</span>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-white">Back to Edit</button>
+                <button type="button" onclick="submitFinalVote()" class="px-6 py-2.5 bg-sti-yellow hover:bg-sti-yellowHover text-sti-blue font-extrabold rounded-xl text-xs shadow">Confirm & Submit Vote</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: ADD / EDIT CANDIDATE (ADMIN) -->
+    <div id="modal-candidate-form" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="bg-slate-900 text-white p-5 flex justify-between items-center">
+                <h3 id="candidate-modal-title" class="font-bold text-base">Add New Candidate</h3>
+                <button onclick="closeCandidateModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="form-candidate" onsubmit="saveCandidate(event)" class="p-6 space-y-4 overflow-y-auto flex-grow text-xs">
+                <input type="hidden" id="cand-edit-id" value="">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Target Position</label>
+                    <select id="cand-position" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-sti-blue">
+                        <option value="President">President</option>
+                        <option value="Vice President">Vice President</option>
+                        <option value="Secretary">Secretary</option>
+                        <option value="Treasurer">Treasurer</option>
+                        <option value="Auditor">Auditor</option>
+                        <option value="Public Relations Officer">Public Relations Officer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Full Name</label>
+                    <input type="text" id="cand-name" required placeholder="e.g. Maria Clara Santos"
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-sti-blue">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Program & Year</label>
+                        <input type="text" id="cand-program" required placeholder="e.g. BSIT 3rd Year"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-sti-blue">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Badge Theme Color</label>
+                        <select id="cand-color" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none">
+                            <option value="bg-sti-blue">STI Navy Blue</option>
+                            <option value="bg-amber-500">Gold/Yellow</option>
+                            <option value="bg-emerald-600">Emerald Green</option>
+                            <option value="bg-purple-600">Purple</option>
+                            <option value="bg-rose-600">Rose</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Photo Selection (Upload or Image URL) -->
+                <div class="space-y-2 border-t border-slate-100 pt-3">
+                    <label class="block font-semibold text-slate-700">Candidate Photo</label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block mb-1">Option A: Upload Photo File</span>
+                            <input type="file" id="cand-photo-file" accept="image/*" onchange="handlePhotoUpload(event)"
+                                class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 block mb-1">Option B: Photo URL</span>
+                            <input type="url" id="cand-photo-url" placeholder="https://example.com/photo.jpg"
+                                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-sti-blue">
+                        </div>
+                    </div>
+                    <!-- Hidden input to store resolved image Data URL or HTTP URL -->
+                    <input type="hidden" id="cand-photo-data" value="">
+                    <!-- Image Preview -->
+                    <div id="photo-preview-container" class="hidden items-center space-x-3 pt-1">
+                        <img id="photo-preview-img" src="" alt="Preview" class="w-12 h-12 rounded-xl object-cover border border-slate-200">
+                        <span class="text-[11px] text-slate-500">Photo preview loaded</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Detailed Platform & Advocacies (Description)</label>
+                    <textarea id="cand-platform" rows="4" required placeholder="Describe what this candidate stands for, their vision, goals, and achievements..."
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-sti-blue"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeCandidateModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-sti-blue hover:bg-sti-dark text-white rounded-xl text-xs font-semibold shadow">Save Candidate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CANDIDATE DETAIL VIEW (FOR STUDENTS/VOTERS) -->
+    <div id="modal-candidate-detail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="bg-sti-blue text-white p-5 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-address-card text-sti-yellow"></i>
+                    <h3 class="font-bold text-base">Candidate Profile & Platform</h3>
+                </div>
+                <button onclick="closeCandidateDetailModal()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 overflow-y-auto flex-grow">
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+                    <div id="detail-photo-container" class="w-24 h-24 rounded-2xl flex items-center justify-center font-bold text-2xl text-white shadow-md shrink-0 bg-sti-blue overflow-hidden">
+                        <!-- Image or Avatar Initials -->
+                    </div>
+                    <div class="text-center sm:text-left space-y-1">
+                        <span id="detail-position" class="bg-sti-yellow/20 text-sti-blue border border-sti-yellow/50 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                            Position
+                        </span>
+                        <h3 id="detail-name" class="text-xl font-extrabold text-slate-900 mt-1">Candidate Name</h3>
+                        <p id="detail-program" class="text-xs font-semibold text-sti-lightBlue">Program & Year</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2 border-t border-slate-100 pt-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bullhorn text-sti-yellow"></i> Platform & Advocacies
+                    </h4>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed space-y-2 whitespace-pre-line" id="detail-platform">
+                        <!-- Full Platform Description -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-2">
+                <button type="button" onclick="closeCandidateDetailModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-white">Close</button>
+                <button id="detail-select-btn" type="button" onclick="" class="px-5 py-2.5 bg-sti-blue hover:bg-sti-dark text-white font-bold rounded-xl text-xs shadow flex items-center gap-2">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Select Candidate</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. INITIAL ELECTION DEMO DATA ---
+        const DEFAULT_POSITIONS = ["President", "Vice President", "Secretary", "Treasurer", "Auditor", "Public Relations Officer"];
+
+        // Zero pre-loaded candidates as requested: Admin starts with a fresh empty slate!
+        const INITIAL_CANDIDATES = [];
+
+        // --- 2. STATE MANAGEMENT & LOCAL STORAGE ---
+        let currentVoterID = null;
+        let isAdminLoggedIn = false;
+        let userSelections = {}; // position -> candidateId
+
+        function getStoredCandidates() {
+            const data = localStorage.getItem('ivote_candidates');
+            return data ? JSON.parse(data) : INITIAL_CANDIDATES;
+        }
+
+        function saveStoredCandidates(candidates) {
+            localStorage.setItem('ivote_candidates', JSON.stringify(candidates));
+        }
+
+        function getVotedIDs() {
+            const data = localStorage.getItem('ivote_voted_ids');
+            return data ? JSON.parse(data) : {}; // map of voterID -> ballot object
+        }
+
+        function saveVotedID(voterId, summaryData) {
+            const votedMap = getVotedIDs();
+            votedMap[voterId] = summaryData;
+            localStorage.setItem('ivote_voted_ids', JSON.stringify(votedMap));
+        }
+
+        // Initialize state on load
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('ivote_candidates')) {
+                saveStoredCandidates(INITIAL_CANDIDATES);
+            }
+        });
+
+        // --- 3. TOAST NOTIFICATIONS ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-slate-800 text-white';
+            let icon = 'fa-circle-info text-sti-yellow';
+
+            if (type === 'success') {
+                bgClass = 'bg-emerald-700 text-white';
+                icon = 'fa-circle-check text-emerald-200';
+            } else if (type === 'error') {
+                bgClass = 'bg-red-700 text-white';
+                icon = 'fa-triangle-exclamation text-red-200';
+            }
+
+            toast.className = `${bgClass} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center space-x-2.5 transition-all duration-300 fade-in`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- 4. NAVIGATION CONTROLLER ---
+        function switchView(viewId) {
+            ['view-login', 'view-ballot', 'view-receipt', 'view-admin'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === viewId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function navigateHome() {
+            if (isAdminLoggedIn) {
+                switchView('view-admin');
+            } else if (currentVoterID) {
+                const votedMap = getVotedIDs();
+                if (votedMap[currentVoterID]) {
+                    switchView('view-receipt');
+                } else {
+                    switchView('view-ballot');
+                }
+            } else {
+                switchView('view-login');
+            }
+        }
+
+        // Quick demo filler
+        function quickDemoFill() {
+            const randomNum = Math.floor(100000 + Math.random() * 900000);
+            document.getElementById('school-id').value = `0x000${randomNum}`;
+            showToast("Sample ID generated!", "info");
+        }
+
+        // --- 5. STUDENT AUTHENTICATION ---
+        function handleStudentLogin(e) {
+            e.preventDefault();
+            const idInput = document.getElementById('school-id').value.trim();
+            const pattern = /^0x000\d{6}$/;
+
+            if (!pattern.test(idInput)) {
+                showToast("Invalid ID Format! Must be 0x000 followed by 6 digits.", "error");
+                return;
+            }
+
+            currentVoterID = idInput;
+            isAdminLoggedIn = false;
+
+            // Update UI User Header
+            document.getElementById('user-badge').classList.remove('hidden');
+            document.getElementById('user-badge').classList.add('flex');
+            document.getElementById('user-display-id').innerText = currentVoterID;
+            document.getElementById('logout-btn').classList.remove('hidden');
+
+            const votedMap = getVotedIDs();
+            if (votedMap[currentVoterID]) {
+                // User already voted! Show Receipt
+                showToast("Voter session loaded: You have already submitted your ballot.", "info");
+                renderReceipt(votedMap[currentVoterID]);
+                switchView('view-receipt');
+            } else {
+                // Open Ballot
+                showToast("Authenticated successfully. Welcome to iVote!", "success");
+                renderBallot();
+                switchView('view-ballot');
+            }
+        }
+
+        function logout() {
+            currentVoterID = null;
+            isAdminLoggedIn = false;
+            userSelections = {};
+            document.getElementById('user-badge').classList.add('hidden');
+            document.getElementById('logout-btn').classList.add('hidden');
+            document.getElementById('admin-btn-text').innerText = "Admin Login";
+            document.getElementById('voter-login-form').reset();
+            switchView('view-login');
+            showToast("Logged out successfully.", "info");
+        }
+
+        // --- 6. STUDENT BALLOT RENDERING ---
+        function renderBallot() {
+            const container = document.getElementById('positions-container');
+            const candidates = getStoredCandidates();
+            container.innerHTML = "";
+
+            document.getElementById('total-positions-count').innerText = DEFAULT_POSITIONS.length;
+            updateSelectionCounter();
+
+            DEFAULT_POSITIONS.forEach(pos => {
+                const posCandidates = candidates.filter(c => c.position === pos);
+                const posBlock = document.createElement('div');
+                posBlock.className = "bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4";
+
+                let candidatesHtml = '';
+
+                if (posCandidates.length === 0) {
+                    candidatesHtml = `
+                        <div class="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-6 text-center text-slate-400">
+                            <i class="fa-solid fa-folder-open text-2xl mb-2 text-slate-300"></i>
+                            <p class="text-xs italic">No candidates registered for ${pos} yet. Check back once the admin adds candidate profiles.</p>
+                        </div>`;
+                } else {
+                    candidatesHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + 
+                        posCandidates.map(cand => {
+                            const isSelected = userSelections[pos] === cand.id;
+                            const cardBorder = isSelected ? 'border-2 border-sti-blue bg-blue-50/40' : 'border border-slate-200 hover:border-slate-300';
+                            const badgeCheck = isSelected ? 'bg-sti-blue text-white' : 'border border-slate-300 text-transparent';
+
+                            const avatarSrc = cand.photo || '';
+                            const avatarHtml = avatarSrc ? 
+                                `<img src="${avatarSrc}" alt="${cand.name}" class="w-14 h-14 rounded-xl object-cover shadow-sm shrink-0 border border-slate-200">` :
+                                `<div class="w-14 h-14 rounded-xl ${cand.badgeBg || 'bg-sti-blue'} text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+                                    ${cand.name.split(' ').map(n=>n[0]).join('').substring(0,2)}
+                                </div>`;
+
+                            return `
+                                <div class="rounded-xl p-4 transition-all duration-200 flex flex-col justify-between ${cardBorder} relative group bg-white">
+                                    <div class="flex items-start space-x-3.5">
+                                        <!-- Avatar -->
+                                        ${avatarHtml}
+                                        <!-- Info -->
+                                        <div class="flex-grow min-w-0">
+                                            <div class="flex items-center justify-between">
+                                                <h4 class="font-bold text-slate-900 text-sm truncate">${cand.name}</h4>
+                                                <!-- Check indicator -->
+                                                <div onclick="selectCandidate('${pos}', '${cand.id}')" class="w-6 h-6 rounded-full ${badgeCheck} flex items-center justify-center text-[10px] cursor-pointer transition-colors shadow-sm">
+                                                    <i class="fa-solid fa-check"></i>
+                                                </div>
+                                            </div>
+                                            <p class="text-[11px] font-semibold text-sti-lightBlue mt-0.5">${cand.program || ''}</p>
+                                            <p class="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                                                "${cand.platform}"
+                                            </p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                                        <button onclick="openCandidateDetailModal('${cand.id}')" class="text-sti-lightBlue hover:text-sti-blue font-semibold flex items-center gap-1.5 transition-colors">
+                                            <i class="fa-solid fa-circle-info"></i>
+                                            <span>Read Platform & Bio</span>
+                                        </button>
+
+                                        <button onclick="selectCandidate('${pos}', '${cand.id}')" class="font-bold px-3 py-1.5 rounded-lg transition-all ${isSelected ? 'bg-sti-blue text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                                            ${isSelected ? '<i class="fa-solid fa-check mr-1"></i> Selected' : 'Select'}
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') + `</div>`;
+                }
+
+                posBlock.innerHTML = `
+                    <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sti-yellow"></span>
+                            ${pos}
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Select 1 Candidate</span>
+                    </div>
+                    ${candidatesHtml}
+                `;
+
+                container.appendChild(posBlock);
+            });
+        }
+
+        // --- CANDIDATE DETAIL MODAL FOR VOTERS ---
+        function openCandidateDetailModal(candidateId) {
+            const candidates = getStoredCandidates();
+            const cand = candidates.find(c => c.id === candidateId);
+            if (!cand) return;
+
+            document.getElementById('detail-position').innerText = cand.position;
+            document.getElementById('detail-name').innerText = cand.name;
+            document.getElementById('detail-program').innerText = cand.program || 'STI Student';
+            document.getElementById('detail-platform').innerText = cand.platform || 'No platform details available.';
+
+            const photoContainer = document.getElementById('detail-photo-container');
+            if (cand.photo) {
+                photoContainer.innerHTML = `<img src="${cand.photo}" alt="${cand.name}" class="w-full h-full object-cover">`;
+            } else {
+                photoContainer.className = `w-24 h-24 rounded-2xl flex items-center justify-center font-bold text-2xl text-white shadow-md shrink-0 overflow-hidden ${cand.badgeBg || 'bg-sti-blue'}`;
+                photoContainer.innerText = cand.name.split(' ').map(n=>n[0]).join('').substring(0,2);
+            }
+
+            const selectBtn = document.getElementById('detail-select-btn');
+            const isSelected = userSelections[cand.position] === cand.id;
+            
+            if (isSelected) {
+                selectBtn.className = "px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center gap-2";
+                selectBtn.innerHTML = `<i class="fa-solid fa-check-double"></i> Selected for Ballot`;
+            } else {
+                selectBtn.className = "px-5 py-2.5 bg-sti-blue hover:bg-sti-dark text-white font-bold rounded-xl text-xs shadow flex items-center gap-2";
+                selectBtn.innerHTML = `<i class="fa-solid fa-check"></i> Select Candidate`;
+            }
+
+            selectBtn.onclick = () => {
+                selectCandidate(cand.position, cand.id);
+                closeCandidateDetailModal();
+            };
+
+            document.getElementById('modal-candidate-detail').classList.remove('hidden');
+        }
+
+        function closeCandidateDetailModal() {
+            document.getElementById('modal-candidate-detail').classList.add('hidden');
+        }
+
+        function selectCandidate(position, candidateId) {
+            if (userSelections[position] === candidateId) {
+                // Deselect
+                delete userSelections[position];
+            } else {
+                userSelections[position] = candidateId;
+            }
+            updateSelectionCounter();
+            renderBallot();
+        }
+
+        function updateSelectionCounter() {
+            const count = Object.keys(userSelections).length;
+            document.getElementById('selected-count').innerText = count;
+        }
+
+        function scrollToReview() {
+            document.getElementById('review-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- 7. BALLOT CONFIRMATION & SUBMISSION ---
+        function openConfirmationModal() {
+            const count = Object.keys(userSelections).length;
+            if (count === 0) {
+                showToast("Please select at least one candidate before submitting.", "error");
+                return;
+            }
+
+            const candidates = getStoredCandidates();
+            const summaryList = document.getElementById('modal-summary-list');
+            summaryList.innerHTML = '';
+
+            DEFAULT_POSITIONS.forEach(pos => {
+                const candId = userSelections[pos];
+                const cand = candidates.find(c => c.id === candId);
+
+                const item = document.createElement('div');
+                item.className = "py-2 px-1 flex justify-between items-center";
+                
+                if (cand) {
+                    item.innerHTML = `
+                        <div>
+                            <span class="text-slate-400 text-[10px] block uppercase font-semibold">${pos}</span>
+                            <span class="font-bold text-slate-800">${cand.name}</span>
+                        </div>
+                        <span class="text-[10px] font-bold bg-blue-100 text-sti-blue px-2 py-0.5 rounded">${cand.program || ''}</span>
+                    `;
+                } else {
+                    item.innerHTML = `
+                        <div>
+                            <span class="text-slate-400 text-[10px] block uppercase font-semibold">${pos}</span>
+                            <span class="text-slate-400 italic">Abstained / No selection</span>
+                        </div>
+                    `;
+                }
+                summaryList.appendChild(item);
+            });
+
+            document.getElementById('modal-confirm-vote').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('modal-confirm-vote').classList.add('hidden');
+        }
+
+        function submitFinalVote() {
+            closeConfirmModal();
+            const candidates = getStoredCandidates();
+
+            // Increment votes in stored candidates
+            Object.values(userSelections).forEach(candId => {
+                const target = candidates.find(c => c.id === candId);
+                if (target) {
+                    target.votes = (target.votes || 0) + 1;
+                }
+            });
+
+            saveStoredCandidates(candidates);
+
+            // Construct Summary Receipt object
+            const now = new Date();
+            const receiptData = {
+                voterId: currentVoterID,
+                token: '#STI-' + Math.floor(1000 + Math.random() * 9000) + '-X9',
+                timestamp: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                selections: { ...userSelections }
+            };
+
+            saveVotedID(currentVoterID, receiptData);
+
+            showToast("Your official vote has been recorded!", "success");
+            renderReceipt(receiptData);
+            switchView('view-receipt');
+        }
+
+        // --- 8. RECEIPT DISPLAY ---
+        function renderReceipt(receiptData) {
+            document.getElementById('receipt-voter-id').innerText = receiptData.voterId;
+            document.getElementById('receipt-token').innerText = receiptData.token;
+            document.getElementById('receipt-timestamp').innerText = receiptData.timestamp;
+
+            const listContainer = document.getElementById('receipt-choices-list');
+            listContainer.innerHTML = '';
+
+            const candidates = getStoredCandidates();
+
+            DEFAULT_POSITIONS.forEach(pos => {
+                const candId = receiptData.selections[pos];
+                const cand = candidates.find(c => c.id === candId);
+
+                const item = document.createElement('div');
+                item.className = "py-3 flex justify-between items-center text-xs";
+
+                if (cand) {
+                    item.innerHTML = `
+                        <div>
+                            <span class="text-slate-400 text-[10px] uppercase font-bold block">${pos}</span>
+                            <span class="font-bold text-slate-800 text-sm">${cand.name}</span>
+                            <span class="text-slate-500 block text-[11px]">${cand.program || ''}</span>
+                        </div>
+                        <span class="bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 px-2.5 py-1 rounded-md text-[11px]">
+                            <i class="fa-solid fa-check mr-1"></i> Cast
+                        </span>
+                    `;
+                } else {
+                    item.innerHTML = `
+                        <div>
+                            <span class="text-slate-400 text-[10px] uppercase font-bold block">${pos}</span>
+                            <span class="text-slate-400 italic">No Selection (Abstained)</span>
+                        </div>
+                        <span class="bg-slate-100 text-slate-500 font-medium px-2 py-0.5 rounded text-[11px]">Abstained</span>
+                    `;
+                }
+                listContainer.appendChild(item);
+            });
+        }
+
+
+        // --- 9. ADMIN DASHBOARD & MANAGER LOGIC ---
+        function showAdminModal() {
+            if (isAdminLoggedIn) {
+                switchView('view-admin');
+                renderAdminDashboard();
+            } else {
+                document.getElementById('modal-admin-login').classList.remove('hidden');
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById('modal-admin-login').classList.add('hidden');
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('admin-user').value.trim();
+            const pass = document.getElementById('admin-pass').value.trim();
+
+            if (user === 'admin' && pass === 'admin123') {
+                isAdminLoggedIn = true;
+                closeAdminModal();
+                document.getElementById('admin-btn-text').innerText = "Admin Dashboard";
+                document.getElementById('user-badge').classList.remove('hidden');
+                document.getElementById('user-badge').classList.add('flex');
+                document.getElementById('user-display-id').innerText = "Administrator Mode";
+                document.getElementById('logout-btn').classList.remove('hidden');
+
+                showToast("Admin access granted. Welcome to Voting Manager.", "success");
+                renderAdminDashboard();
+                switchView('view-admin');
+            } else {
+                showToast("Invalid admin credentials!", "error");
+            }
+        }
+
+        function switchAdminTab(tab) {
+            if (tab === 'results') {
+                document.getElementById('admin-tab-results').classList.remove('hidden');
+                document.getElementById('admin-tab-candidates').classList.add('hidden');
+                document.getElementById('tab-btn-results').className = "text-xs font-bold text-sti-blue border-b-2 border-sti-blue py-2 px-1";
+                document.getElementById('tab-btn-candidates').className = "text-xs font-medium text-slate-500 hover:text-slate-800 py-2 px-1";
+            } else {
+                document.getElementById('admin-tab-results').classList.add('hidden');
+                document.getElementById('admin-tab-candidates').classList.remove('hidden');
+                document.getElementById('tab-btn-candidates').className = "text-xs font-bold text-sti-blue border-b-2 border-sti-blue py-2 px-1";
+                document.getElementById('tab-btn-results').className = "text-xs font-medium text-slate-500 hover:text-slate-800 py-2 px-1";
+            }
+        }
+
+        function renderAdminDashboard() {
+            const candidates = getStoredCandidates();
+            const votedMap = getVotedIDs();
+            const totalVoters = Object.keys(votedMap).length;
+
+            // Update stats
+            document.getElementById('stat-total-votes').innerText = totalVoters;
+            document.getElementById('stat-total-positions').innerText = DEFAULT_POSITIONS.length;
+            document.getElementById('stat-total-candidates').innerText = candidates.length;
+            
+            // Estimated percentage turnout assuming 250 voters
+            const turnout = totalVoters > 0 ? Math.min(100, Math.round((totalVoters / 250) * 100)) : 0;
+            document.getElementById('stat-turnout').innerText = `${turnout}%`;
+
+            // Render Tally Chart Bars
+            const resultsContainer = document.getElementById('admin-tab-results');
+            resultsContainer.innerHTML = '';
+
+            DEFAULT_POSITIONS.forEach(pos => {
+                const posCandidates = candidates.filter(c => c.position === pos);
+                const posTotalVotes = posCandidates.reduce((acc, curr) => acc + (curr.votes || 0), 0);
+
+                const block = document.createElement('div');
+                block.className = "space-y-3 bg-slate-50/70 p-4 rounded-xl border border-slate-200";
+
+                let rowsHtml = '';
+
+                if (posCandidates.length === 0) {
+                    rowsHtml = `<p class="text-xs text-slate-400 italic">No candidates added yet for this position.</p>`;
+                } else {
+                    // Sort descending by votes
+                    posCandidates.sort((a,b) => (b.votes || 0) - (a.votes || 0));
+
+                    rowsHtml = posCandidates.map((cand, idx) => {
+                        const pct = posTotalVotes > 0 ? Math.round(((cand.votes || 0) / posTotalVotes) * 100) : 0;
+                        const isLeading = idx === 0 && (cand.votes || 0) > 0;
+
+                        return `
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between items-center text-xs">
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-bold text-slate-800">${cand.name}</span>
+                                        <span class="text-[10px] text-slate-500 font-medium">(${cand.program || ''})</span>
+                                        ${isLeading ? '<span class="bg-amber-100 text-amber-800 font-extrabold text-[10px] px-2 py-0.5 rounded"><i class="fa-solid fa-crown text-amber-500 mr-1"></i> Leading</span>' : ''}
+                                    </div>
+                                    <span class="font-bold text-slate-700">${cand.votes || 0} votes (${pct}%)</span>
+                                </div>
+                                <!-- Progress Bar -->
+                                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="h-full ${isLeading ? 'bg-sti-blue' : 'bg-slate-400'} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                block.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                        <h4 class="font-bold text-slate-800 text-sm">${pos}</h4>
+                        <span class="text-[11px] font-semibold text-slate-500">Total Cast: ${posTotalVotes}</span>
+                    </div>
+                    <div class="space-y-4 pt-1">${rowsHtml}</div>
+                `;
+
+                resultsContainer.appendChild(block);
+            });
+
+            // Render Candidate Table
+            const tableBody = document.getElementById('candidates-table-body');
+            tableBody.innerHTML = '';
+
+            if (candidates.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-400 italic">
+                            No candidates currently in the system. Click "Add Candidate" above to add candidate profiles.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                candidates.forEach(cand => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition-colors";
+                    const photoHtml = cand.photo ? `<img src="${cand.photo}" class="w-8 h-8 rounded-lg object-cover inline mr-2">` : '';
+                    tr.innerHTML = `
+                        <td class="py-3 px-4 font-bold text-slate-900 flex items-center">${photoHtml} ${cand.name}</td>
+                        <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 font-medium px-2 py-0.5 rounded text-[11px]">${cand.position}</span></td>
+                        <td class="py-3 px-4 text-slate-600">${cand.program || 'N/A'}</td>
+                        <td class="py-3 px-4 text-slate-500 max-w-xs truncate">${cand.platform}</td>
+                        <td class="py-3 px-4 text-right space-x-2">
+                            <button onclick="editCandidate('${cand.id}')" class="text-sti-lightBlue hover:text-sti-blue font-semibold text-xs">
+                                <i class="fa-solid fa-pen-to-square"></i> Edit
+                            </button>
+                            <button onclick="deleteCandidate('${cand.id}')" class="text-red-600 hover:text-red-800 font-semibold text-xs">
+                                <i class="fa-solid fa-trash"></i> Remove
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+        }
+
+        // --- 10. ADD / EDIT / DELETE CANDIDATE ---
+        function openAddCandidateModal() {
+            document.getElementById('candidate-modal-title').innerText = "Add New Candidate";
+            document.getElementById('form-candidate').reset();
+            document.getElementById('cand-edit-id').value = "";
+            document.getElementById('cand-photo-data').value = "";
+            document.getElementById('photo-preview-container').classList.add('hidden');
+            document.getElementById('modal-candidate-form').classList.remove('hidden');
+        }
+
+        function closeCandidateModal() {
+            document.getElementById('modal-candidate-form').classList.add('hidden');
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    document.getElementById('cand-photo-data').value = dataUrl;
+                    document.getElementById('photo-preview-img').src = dataUrl;
+                    document.getElementById('photo-preview-container').classList.remove('hidden');
+                    document.getElementById('photo-preview-container').classList.add('flex');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function editCandidate(id) {
+            const candidates = getStoredCandidates();
+            const cand = candidates.find(c => c.id === id);
+            if (!cand) return;
+
+            document.getElementById('candidate-modal-title').innerText = "Edit Candidate Profile";
+            document.getElementById('cand-edit-id').value = cand.id;
+            document.getElementById('cand-position').value = cand.position;
+            document.getElementById('cand-name').value = cand.name;
+            document.getElementById('cand-program').value = cand.program || '';
+            document.getElementById('cand-platform').value = cand.platform || '';
+            document.getElementById('cand-color').value = cand.badgeBg || "bg-sti-blue";
+            document.getElementById('cand-photo-url').value = cand.photo && !cand.photo.startsWith('data:') ? cand.photo : '';
+            document.getElementById('cand-photo-data').value = cand.photo || '';
+
+            if (cand.photo) {
+                document.getElementById('photo-preview-img').src = cand.photo;
+                document.getElementById('photo-preview-container').classList.remove('hidden');
+                document.getElementById('photo-preview-container').classList.add('flex');
+            } else {
+                document.getElementById('photo-preview-container').classList.add('hidden');
+            }
+
+            document.getElementById('modal-candidate-form').classList.remove('hidden');
+        }
+
+        function saveCandidate(e) {
+            e.preventDefault();
+            const candidates = getStoredCandidates();
+            const editId = document.getElementById('cand-edit-id').value;
+
+            const position = document.getElementById('cand-position').value;
+            const name = document.getElementById('cand-name').value.trim();
+            const program = document.getElementById('cand-program').value.trim();
+            const platform = document.getElementById('cand-platform').value.trim();
+            const badgeBg = document.getElementById('cand-color').value;
+            const photoUrl = document.getElementById('cand-photo-url').value.trim();
+            let finalPhoto = document.getElementById('cand-photo-data').value;
+
+            if (photoUrl) {
+                finalPhoto = photoUrl;
+            }
+
+            if (editId) {
+                // Update existing candidate
+                const cand = candidates.find(c => c.id === editId);
+                if (cand) {
+                    cand.position = position;
+                    cand.name = name;
+                    cand.program = program;
+                    cand.platform = platform;
+                    cand.badgeBg = badgeBg;
+                    cand.photo = finalPhoto;
+                }
+                showToast("Candidate profile updated!", "success");
+            } else {
+                // Add new candidate
+                const newCand = {
+                    id: 'c_' + Date.now(),
+                    position,
+                    name,
+                    program,
+                    platform,
+                    badgeBg,
+                    photo: finalPhoto,
+                    votes: 0
+                };
+                candidates.push(newCand);
+                showToast("New candidate added successfully!", "success");
+            }
+
+            saveStoredCandidates(candidates);
+            closeCandidateModal();
+            renderAdminDashboard();
+        }
+
+        function deleteCandidate(id) {
+            if (!confirm("Are you sure you want to remove this candidate from the election?")) return;
+
+            let candidates = getStoredCandidates();
+            candidates = candidates.filter(c => c.id !== id);
+            saveStoredCandidates(candidates);
+            showToast("Candidate removed.", "info");
+            renderAdminDashboard();
+        }
+
+        function confirmResetData() {
+            if (confirm("WARNING: This will reset all submitted votes and clear candidate lists back to zero. Continue?")) {
+                localStorage.removeItem('ivote_voted_ids');
+                saveStoredCandidates([]);
+                userSelections = {};
+                showToast("Election data & candidates reset to zero.", "info");
+                renderAdminDashboard();
+            }
+        }
+    </script>
+</body>
+</html>
